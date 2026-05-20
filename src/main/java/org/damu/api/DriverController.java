@@ -59,10 +59,7 @@ public class DriverController {
 
     @PostMapping("/trips/{tripId}/location")
     @Operation(summary = "Update driver location for a specific trip and refresh ETA")
-    public ResponseEntity<Map<String, String>> updateTripLocation(
-            @PathVariable UUID tripId,
-            @Valid @RequestBody DriverLocationUpdateRequest request
-    ) {
+    public ResponseEntity<Map<String, String>> updateTripLocation(@PathVariable UUID tripId, @Valid @RequestBody DriverLocationUpdateRequest request) {
         driverOperationsService.updateTripLocation(tripId, request.driverId(), request.lat(), request.lng());
         return ResponseEntity.ok(Map.of("status", "updated"));
     }

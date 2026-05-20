@@ -20,53 +20,34 @@ public class TripService {
     private final DispatchService dispatchService;
     private final TripEventOutboxService tripEventOutboxService;
 
-    public TripService(
-            InMemoryTripRepository tripRepository,
-            DispatchService dispatchService,
-            TripEventOutboxService tripEventOutboxService
-    ) {
+    public TripService(InMemoryTripRepository tripRepository, DispatchService dispatchService, TripEventOutboxService tripEventOutboxService) {
         this.tripRepository = tripRepository;
         this.dispatchService = dispatchService;
         this.tripEventOutboxService = tripEventOutboxService;
     }
 
     public Trip createTrip(CreateTripRequest request) {
-        Trip trip = new Trip(
-                UUID.randomUUID(),
-                request.patientId(),
-                request.pickupLat(),
-                request.pickupLng(),
-                request.hospitalLat(),
-                request.hospitalLng()
-        );
+        Trip trip = new Trip(UUID.randomUUID(), request.patientId(), request.pickupLat(), request.pickupLng(), request.hospitalLat(), request.hospitalLng());
         tripRepository.save(trip);
         tripEventOutboxService.enqueue(event(trip.getId(), "trip.requested", Map.of("status", trip.getStatus())));
 
-        dispatchService.findNearestAvailableDriver(trip.getPickupLat(), trip.getPickupLng())
-                .ifPresent(driverId -> {
-                    trip.assignDriver(driverId);
-                    tripRepository.save(trip);
-                    tripEventOutboxService.enqueue(event(trip.getId(), "trip.assigned", Map.of(
-                            "status", trip.getStatus(),
-                            "driverId", trip.getDriverId()
-                    )));
-                });
+        dispatchService.findNearestAvailableDriver(trip.getPickupLat(), trip.getPickupLng()).ifPresent(driverId -> {
+            trip.assignDriver(driverId);
+            tripRepository.save(trip);
+            tripEventOutboxService.enqueue(event(trip.getId(), "trip.assigned", Map.of("status", trip.getStatus(), "driverId", trip.getDriverId())));
+        });
         return trip;
     }
 
     public Trip getTrip(UUID tripId) {
-        return tripRepository.findById(tripId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Trip not found"));
+        return tripRepository.findById(tripId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Trip not found"));
     }
 
     public Trip acceptTrip(UUID tripId, String driverId) {
         Trip trip = getTrip(tripId);
         trip.assignDriver(driverId);
         tripRepository.save(trip);
-        tripEventOutboxService.enqueue(event(trip.getId(), "trip.assigned", Map.of(
-                "status", trip.getStatus(),
-                "driverId", trip.getDriverId()
-        )));
+        tripEventOutboxService.enqueue(event(trip.getId(), "trip.assigned", Map.of("status", trip.getStatus(), "driverId", trip.getDriverId())));
         return trip;
     }
 

@@ -19,11 +19,7 @@ public class OutboxPublisherJob {
     public void publishDueEvents() {
         for (OutboxEvent event : outboxRepository.findDuePending(100)) {
             try {
-                rabbitTemplate.convertAndSend(
-                        RabbitTopologyConfig.TRIP_EVENTS_EXCHANGE,
-                        RabbitTopologyConfig.TRIP_EVENTS_ROUTING_KEY,
-                        event.getPayload()
-                );
+                rabbitTemplate.convertAndSend(RabbitTopologyConfig.TRIP_EVENTS_EXCHANGE, RabbitTopologyConfig.TRIP_EVENTS_ROUTING_KEY, event.getPayload());
                 event.markPublished();
             } catch (Exception ex) {
                 event.markFailed(ex.getMessage());

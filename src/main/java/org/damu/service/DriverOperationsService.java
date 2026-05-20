@@ -18,13 +18,7 @@ public class DriverOperationsService {
     private final EtaService etaService;
     private final TripEventOutboxService tripEventOutboxService;
 
-    public DriverOperationsService(
-            DriverPresenceService driverPresenceService,
-            GeoLocationService geoLocationService,
-            TripService tripService,
-            EtaService etaService,
-            TripEventOutboxService tripEventOutboxService
-    ) {
+    public DriverOperationsService(DriverPresenceService driverPresenceService, GeoLocationService geoLocationService, TripService tripService, EtaService etaService, TripEventOutboxService tripEventOutboxService) {
         this.driverPresenceService = driverPresenceService;
         this.geoLocationService = geoLocationService;
         this.tripService = tripService;
@@ -45,11 +39,6 @@ public class DriverOperationsService {
         Trip trip = tripService.getTrip(tripId);
         int etaSeconds = etaService.estimateSeconds(lat, lng, trip.getPickupLat(), trip.getPickupLng());
         tripService.updateEta(tripId, etaSeconds);
-        tripEventOutboxService.enqueue(new TripRealtimeEvent(
-                tripId,
-                "trip.location",
-                Instant.now(),
-                Map.of("driverId", driverId, "lat", lat, "lng", lng, "etaSeconds", etaSeconds)
-        ));
+        tripEventOutboxService.enqueue(new TripRealtimeEvent(tripId, "trip.location", Instant.now(), Map.of("driverId", driverId, "lat", lat, "lng", lng, "etaSeconds", etaSeconds)));
     }
 }

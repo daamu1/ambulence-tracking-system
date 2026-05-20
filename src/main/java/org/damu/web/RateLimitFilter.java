@@ -4,6 +4,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
@@ -19,10 +20,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final StringRedisTemplate redisTemplate;
     private final int requestsPerMinute;
 
-    public RateLimitFilter(
-            StringRedisTemplate redisTemplate,
-            @Value("${app.rate-limit.requests-per-minute}") int requestsPerMinute
-    ) {
+    public RateLimitFilter(StringRedisTemplate redisTemplate, @Value("${app.rate-limit.requests-per-minute}") int requestsPerMinute) {
         this.redisTemplate = redisTemplate;
         this.requestsPerMinute = requestsPerMinute;
     }
@@ -30,16 +28,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return path.startsWith("/actuator")
-                || path.startsWith("/swagger-ui")
-                || path.startsWith("/v3/api-docs")
-                || path.startsWith("/ws")
-                || path.startsWith("/ws-monitor.html");
+        return path.startsWith("/actuator") || path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs") || path.startsWith("/ws") || path.startsWith("/ws-monitor.html");
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
-            throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain) throws ServletException, IOException {
         String clientIp = request.getRemoteAddr();
         String minuteBucket = String.valueOf(Instant.now().getEpochSecond() / 60);
         String key = "rate-limit:" + clientIp + ":" + minuteBucket;

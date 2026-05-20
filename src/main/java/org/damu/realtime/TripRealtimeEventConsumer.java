@@ -12,10 +12,7 @@ public class TripRealtimeEventConsumer {
         this.broadcaster = broadcaster;
     }
 
-    @RabbitListener(
-            queues = RabbitTopologyConfig.TRIP_REALTIME_QUEUE,
-            autoStartup = "${app.realtime.rabbit-consumer.enabled:true}"
-    )
+    @RabbitListener(queues = RabbitTopologyConfig.TRIP_REALTIME_QUEUE, autoStartup = "${app.realtime.rabbit-consumer.enabled:true}")
     public void consume(TripRealtimeEvent event) {
         broadcaster.broadcast(event);
     }

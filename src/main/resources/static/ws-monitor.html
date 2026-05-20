@@ -96,8 +96,7 @@
 
       client = new StompJs.Client({
         brokerURL,
-        reconnectDelay: 5000,
-        debug: () => {}
+        reconnectDelay: 5000
       });
 
       client.onConnect = () => {

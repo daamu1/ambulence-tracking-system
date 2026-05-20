@@ -38,11 +38,7 @@ public class TripController {
         if (!StringUtils.hasText(idempotencyKey)) {
             return TripResponse.from(tripService.createTrip(request));
         }
-
-        return tripIdempotencyService.existingTrip(idempotencyKey)
-                .map(tripService::getTrip)
-                .map(TripResponse::from)
-                .orElseGet(() -> createNewIdempotentTrip(request, idempotencyKey));
+        return tripIdempotencyService.existingTrip(idempotencyKey).map(tripService::getTrip).map(TripResponse::from).orElseGet(() -> createNewIdempotentTrip(request, idempotencyKey));
     }
 
     private TripResponse createNewIdempotentTrip(CreateTripRequest request, String idempotencyKey) {
