@@ -1,0 +1,69 @@
+package org.damu.api;
+
+import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.damu.api.dto.DriverAvailabilityRequest;
+import org.damu.api.dto.DriverLocationUpdateRequest;
+import org.damu.api.dto.TripResponse;
+import org.damu.api.dto.TripStatusUpdateRequest;
+import org.damu.service.DriverOperationsService;
+import org.damu.service.TripService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/driver")
+@Tag(name = "Driver", description = "Driver availability, location, and trip action APIs")
+public class DriverController {
+    private final DriverOperationsService driverOperationsService;
+    private final TripService tripService;
+
+    public DriverController(DriverOperationsService driverOperationsService, TripService tripService) {
+        this.driverOperationsService = driverOperationsService;
+        this.tripService = tripService;
+    }
+
+    @PostMapping("/availability")
+    @Operation(summary = "Update driver online/offline/busy availability")
+    public ResponseEntity<Map<String, String>> availability(@Valid @RequestBody DriverAvailabilityRequest request) {
+        driverOperationsService.updateAvailability(request.driverId(), request.availability());
+        return ResponseEntity.ok(Map.of("status", "updated"));
+    }
+
+    @PostMapping("/location")
+    @Operation(summary = "Update driver live GPS location")
+    public ResponseEntity<Map<String, String>> location(@Valid @RequestBody DriverLocationUpdateRequest request) {
+        driverOperationsService.updateLocation(request.driverId(), request.lat(), request.lng());
+        return ResponseEntity.ok(Map.of("status", "updated"));
+    }
+
+    @PostMapping("/trips/{tripId}/accept/{driverId}")
+    @Operation(summary = "Accept a trip for a driver")
+    public TripResponse accept(@PathVariable UUID tripId, @PathVariable String driverId) {
+        return TripResponse.from(tripService.acceptTrip(tripId, driverId));
+    }
+
+    @PostMapping("/trips/{tripId}/status")
+    @Operation(summary = "Update trip status from driver app")
+    public TripResponse updateStatus(@PathVariable UUID tripId, @Valid @RequestBody TripStatusUpdateRequest request) {
+        return TripResponse.from(tripService.updateStatus(tripId, request.status()));
+    }
+
+    @PostMapping("/trips/{tripId}/location")
+    @Operation(summary = "Update driver location for a specific trip and refresh ETA")
+    public ResponseEntity<Map<String, String>> updateTripLocation(
+            @PathVariable UUID tripId,
+            @Valid @RequestBody DriverLocationUpdateRequest request
+    ) {
+        driverOperationsService.updateTripLocation(tripId, request.driverId(), request.lat(), request.lng());
+        return ResponseEntity.ok(Map.of("status", "updated"));
+    }
+}

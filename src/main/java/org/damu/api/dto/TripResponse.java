@@ -1,0 +1,38 @@
+package org.damu.api.dto;
+
+import org.damu.domain.TripStatus;
+import org.damu.model.Trip;
+
+import java.time.Instant;
+import java.util.UUID;
+
+public record TripResponse(
+        UUID tripId,
+        String patientId,
+        String driverId,
+        TripStatus status,
+        Integer etaSeconds,
+        double pickupLat,
+        double pickupLng,
+        double hospitalLat,
+        double hospitalLng,
+        Instant requestedAt,
+        Instant updatedAt
+) {
+    public static TripResponse from(Trip trip) {
+        return new TripResponse(
+                trip.getId(),
+                trip.getPatientId(),
+                trip.getDriverId(),
+                trip.getStatus(),
+                trip.getEtaSeconds(),
+                trip.getPickupLat(),
+                trip.getPickupLng(),
+                trip.getHospitalLat(),
+                trip.getHospitalLng(),
+                trip.getRequestedAt(),
+                trip.getUpdatedAt()
+        );
+    }
+}
+
