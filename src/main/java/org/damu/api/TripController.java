@@ -5,13 +5,18 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.damu.api.dto.CreateTripRequest;
 import org.damu.api.dto.TripResponse;
+import org.damu.service.TripIdempotencyService;
 import org.damu.service.TripService;
+import org.springframework.http.HttpStatus;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -20,15 +25,39 @@ import java.util.UUID;
 @Tag(name = "Trips", description = "Patient trip request and retrieval APIs")
 public class TripController {
     private final TripService tripService;
+    private final TripIdempotencyService tripIdempotencyService;
 
-    public TripController(TripService tripService) {
+    public TripController(TripService tripService, TripIdempotencyService tripIdempotencyService) {
         this.tripService = tripService;
+        this.tripIdempotencyService = tripIdempotencyService;
     }
 
     @PostMapping
     @Operation(summary = "Request a new ambulance trip")
-    public TripResponse createTrip(@Valid @RequestBody CreateTripRequest request) {
-        return TripResponse.from(tripService.createTrip(request));
+    public TripResponse createTrip(@Valid @RequestBody CreateTripRequest request, @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        if (!StringUtils.hasText(idempotencyKey)) {
+            return TripResponse.from(tripService.createTrip(request));
+        }
+
+        return tripIdempotencyService.existingTrip(idempotencyKey)
+                .map(tripService::getTrip)
+                .map(TripResponse::from)
+                .orElseGet(() -> createNewIdempotentTrip(request, idempotencyKey));
+    }
+
+    private TripResponse createNewIdempotentTrip(CreateTripRequest request, String idempotencyKey) {
+        tripIdempotencyService.assertNoInflightConflict(idempotencyKey);
+        if (!tripIdempotencyService.begin(idempotencyKey)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Unable to acquire idempotency lock");
+        }
+        try {
+            TripResponse response = TripResponse.from(tripService.createTrip(request));
+            tripIdempotencyService.complete(idempotencyKey, response.tripId());
+            return response;
+        } catch (RuntimeException ex) {
+            tripIdempotencyService.fail(idempotencyKey);
+            throw ex;
+        }
     }
 
     @GetMapping("/{tripId}")

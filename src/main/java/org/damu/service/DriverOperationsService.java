@@ -2,8 +2,8 @@ package org.damu.service;
 
 import org.damu.domain.DriverAvailability;
 import org.damu.model.Trip;
+import org.damu.outbox.TripEventOutboxService;
 import org.damu.realtime.TripRealtimeEvent;
-import org.damu.realtime.TripRealtimePublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -16,20 +16,20 @@ public class DriverOperationsService {
     private final GeoLocationService geoLocationService;
     private final TripService tripService;
     private final EtaService etaService;
-    private final TripRealtimePublisher realtimePublisher;
+    private final TripEventOutboxService tripEventOutboxService;
 
     public DriverOperationsService(
             DriverPresenceService driverPresenceService,
             GeoLocationService geoLocationService,
             TripService tripService,
             EtaService etaService,
-            TripRealtimePublisher realtimePublisher
+            TripEventOutboxService tripEventOutboxService
     ) {
         this.driverPresenceService = driverPresenceService;
         this.geoLocationService = geoLocationService;
         this.tripService = tripService;
         this.etaService = etaService;
-        this.realtimePublisher = realtimePublisher;
+        this.tripEventOutboxService = tripEventOutboxService;
     }
 
     public void updateAvailability(String driverId, DriverAvailability availability) {
@@ -45,7 +45,7 @@ public class DriverOperationsService {
         Trip trip = tripService.getTrip(tripId);
         int etaSeconds = etaService.estimateSeconds(lat, lng, trip.getPickupLat(), trip.getPickupLng());
         tripService.updateEta(tripId, etaSeconds);
-        realtimePublisher.publish(new TripRealtimeEvent(
+        tripEventOutboxService.enqueue(new TripRealtimeEvent(
                 tripId,
                 "trip.location",
                 Instant.now(),
@@ -53,4 +53,3 @@ public class DriverOperationsService {
         ));
     }
 }
-

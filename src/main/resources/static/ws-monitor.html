@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WS Monitor</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    body {
+      margin: 24px;
+      max-width: 960px;
+    }
+    h1 {
+      margin: 0 0 16px 0;
+      font-size: 22px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    input, button {
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    input {
+      min-width: 280px;
+    }
+    #status {
+      font-size: 13px;
+      margin-bottom: 12px;
+      opacity: 0.8;
+    }
+    #messages {
+      border: 1px solid #6664;
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 360px;
+      max-height: 70vh;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.1.1/bundles/stomp.umd.min.js"></script>
+</head>
+<body>
+  <h1>WebSocket Trip Monitor</h1>
+
+  <div class="row">
+    <input id="tripId" type="text" placeholder="Enter trip UUID" />
+    <button id="connectBtn">Connect</button>
+    <button id="disconnectBtn" disabled>Disconnect</button>
+    <button id="clearBtn">Clear</button>
+  </div>
+
+  <div id="status">Disconnected</div>
+  <div id="messages"></div>
+
+  <script>
+    const tripIdInput = document.getElementById("tripId");
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const statusEl = document.getElementById("status");
+    const messagesEl = document.getElementById("messages");
+
+    let client = null;
+    let subscription = null;
+
+    function appendMessage(text) {
+      const timestamp = new Date().toISOString();
+      messagesEl.textContent += `[${timestamp}] ${text}\n`;
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function connect() {
+      const tripId = tripIdInput.value.trim();
+      if (!tripId) {
+        alert("Please enter a trip UUID");
+        return;
+      }
+
+      const wsProtocol = window.location.protocol === "https:" ? "wss" : "ws";
+      const brokerURL = `${wsProtocol}://${window.location.host}/ws`;
+
+      client = new StompJs.Client({
+        brokerURL,
+        reconnectDelay: 5000,
+        debug: () => {}
+      });
+
+      client.onConnect = () => {
+        setStatus(`Connected to ${brokerURL}`);
+        appendMessage("Connected");
+        const topic = `/topic/trips/${tripId}`;
+        subscription = client.subscribe(topic, (msg) => {
+          appendMessage(`Topic: ${topic}\n${msg.body}`);
+        });
+        appendMessage(`Subscribed to ${topic}`);
+        connectBtn.disabled = true;
+        disconnectBtn.disabled = false;
+      };
+
+      client.onStompError = (frame) => {
+        appendMessage(`STOMP error: ${frame.headers["message"] || "unknown"}`);
+      };
+
+      client.onWebSocketClose = () => {
+        setStatus("Disconnected");
+        appendMessage("Socket closed");
+        connectBtn.disabled = false;
+        disconnectBtn.disabled = true;
+      };
+
+      client.activate();
+      setStatus("Connecting...");
+    }
+
+    function disconnect() {
+      if (subscription) {
+        subscription.unsubscribe();
+        subscription = null;
+      }
+      if (client) {
+        client.deactivate();
+        client = null;
+      }
+      setStatus("Disconnected");
+      connectBtn.disabled = false;
+      disconnectBtn.disabled = true;
+      appendMessage("Disconnected by user");
+    }
+
+    connectBtn.addEventListener("click", connect);
+    disconnectBtn.addEventListener("click", disconnect);
+    clearBtn.addEventListener("click", () => { messagesEl.textContent = ""; });
+  </script>
+</body>
+</html>
+

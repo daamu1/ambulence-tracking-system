@@ -15,4 +15,3 @@ public class TripRealtimePublisher {
         messagingTemplate.convertAndSend("/topic/trips/" + event.tripId(), event);
     }
 }
-
