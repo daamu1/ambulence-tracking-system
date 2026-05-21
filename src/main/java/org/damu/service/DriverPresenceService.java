@@ -1,5 +1,6 @@
 package org.damu.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.damu.domain.DriverAvailability;
 import org.springframework.stereotype.Service;
 
@@ -8,11 +9,13 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
+@Slf4j
 public class DriverPresenceService {
     private final Map<String, DriverAvailability> availabilityByDriver = new ConcurrentHashMap<>();
 
     public void updateAvailability(String driverId, DriverAvailability availability) {
         availabilityByDriver.put(driverId, availability);
+        log.debug("driver availability stored driverId={} availability={}", driverId, availability);
     }
 
     public boolean isOnline(String driverId) {
@@ -21,4 +24,3 @@ public class DriverPresenceService {
                 .orElse(false);
     }
 }
-

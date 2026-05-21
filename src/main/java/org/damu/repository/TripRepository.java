@@ -1,0 +1,61 @@
+package org.damu.repository;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.damu.model.Trip;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+@Slf4j
+@RequiredArgsConstructor
+public class TripRepository {
+    private final TripJpaRepository tripJpaRepository;
+
+    public void save(Trip trip) {
+        tripJpaRepository.save(toEntity(trip));
+        log.debug("trip persisted tripId={} status={}", trip.getId(), trip.getStatus());
+    }
+
+    public Optional<Trip> findById(UUID id) {
+        return tripJpaRepository.findById(id).map(this::toDomain);
+    }
+
+    private TripEntity toEntity(Trip trip) {
+        TripEntity entity = new TripEntity();
+        entity.setId(trip.getId());
+        entity.setPatientId(trip.getPatientId());
+        entity.setPickupLat(trip.getPickupLat());
+        entity.setPickupLng(trip.getPickupLng());
+        entity.setHospitalLat(trip.getHospitalLat());
+        entity.setHospitalLng(trip.getHospitalLng());
+        entity.setRequestedAt(trip.getRequestedAt());
+        entity.setStatus(trip.getStatus());
+        entity.setDriverId(trip.getDriverId());
+        entity.setDriverLat(trip.getDriverLat());
+        entity.setDriverLng(trip.getDriverLng());
+        entity.setEtaSeconds(trip.getEtaSeconds());
+        entity.setUpdatedAt(trip.getUpdatedAt());
+        return entity;
+    }
+
+    private Trip toDomain(TripEntity entity) {
+        return new Trip(
+                entity.getId(),
+                entity.getPatientId(),
+                entity.getPickupLat(),
+                entity.getPickupLng(),
+                entity.getHospitalLat(),
+                entity.getHospitalLng(),
+                entity.getRequestedAt(),
+                entity.getStatus(),
+                entity.getDriverId(),
+                entity.getDriverLat(),
+                entity.getDriverLng(),
+                entity.getEtaSeconds(),
+                entity.getUpdatedAt()
+        );
+    }
+}

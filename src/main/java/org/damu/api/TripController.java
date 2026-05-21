@@ -3,6 +3,8 @@ package org.damu.api;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.damu.api.dto.CreateTripRequest;
 import org.damu.api.dto.TripResponse;
 import org.damu.service.TripIdempotencyService;
@@ -23,18 +25,16 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/trips")
 @Tag(name = "Trips", description = "Patient trip request and retrieval APIs")
+@Slf4j
+@RequiredArgsConstructor
 public class TripController {
     private final TripService tripService;
     private final TripIdempotencyService tripIdempotencyService;
 
-    public TripController(TripService tripService, TripIdempotencyService tripIdempotencyService) {
-        this.tripService = tripService;
-        this.tripIdempotencyService = tripIdempotencyService;
-    }
-
     @PostMapping
     @Operation(summary = "Request a new ambulance trip")
     public TripResponse createTrip(@Valid @RequestBody CreateTripRequest request, @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        log.info("createTrip request received patientId={} hasIdempotencyKey={}", request.patientId(), StringUtils.hasText(idempotencyKey));
         if (!StringUtils.hasText(idempotencyKey)) {
             return TripResponse.from(tripService.createTrip(request));
         }
@@ -44,14 +44,17 @@ public class TripController {
     private TripResponse createNewIdempotentTrip(CreateTripRequest request, String idempotencyKey) {
         tripIdempotencyService.assertNoInflightConflict(idempotencyKey);
         if (!tripIdempotencyService.begin(idempotencyKey)) {
+            log.warn("idempotency lock acquisition failed for key={}", idempotencyKey);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Unable to acquire idempotency lock");
         }
         try {
             TripResponse response = TripResponse.from(tripService.createTrip(request));
             tripIdempotencyService.complete(idempotencyKey, response.tripId());
+            log.info("idempotent trip created tripId={} key={}", response.tripId(), idempotencyKey);
             return response;
         } catch (RuntimeException ex) {
             tripIdempotencyService.fail(idempotencyKey);
+            log.error("idempotent trip create failed key={}", idempotencyKey, ex);
             throw ex;
         }
     }
@@ -59,6 +62,7 @@ public class TripController {
     @GetMapping("/{tripId}")
     @Operation(summary = "Get trip details by trip ID")
     public TripResponse getTrip(@PathVariable UUID tripId) {
+        log.debug("getTrip request tripId={}", tripId);
         return TripResponse.from(tripService.getTrip(tripId));
     }
 }

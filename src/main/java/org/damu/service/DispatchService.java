@@ -1,18 +1,17 @@
 package org.damu.service;
 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
 @Service
+@Slf4j
+@RequiredArgsConstructor
 public class DispatchService {
     private final GeoLocationService geoLocationService;
     private final DriverPresenceService driverPresenceService;
-
-    public DispatchService(GeoLocationService geoLocationService, DriverPresenceService driverPresenceService) {
-        this.geoLocationService = geoLocationService;
-        this.driverPresenceService = driverPresenceService;
-    }
 
     public Optional<String> findNearestAvailableDriver(double lat, double lng) {
         double[] searchRadiiKm = {2, 5, 10};
@@ -20,10 +19,11 @@ public class DispatchService {
             Optional<String> nearest = geoLocationService.findNearestDriver(lat, lng, radiusKm)
                     .filter(driverPresenceService::isOnline);
             if (nearest.isPresent()) {
+                log.debug("nearest available driver found driverId={} radiusKm={}", nearest.get(), radiusKm);
                 return nearest;
             }
         }
+        log.debug("no available driver found lat={} lng={}", lat, lng);
         return Optional.empty();
     }
 }
-

@@ -4,6 +4,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -16,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 @Component
+@Slf4j
 public class RateLimitFilter extends OncePerRequestFilter {
     private final StringRedisTemplate redisTemplate;
     private final int requestsPerMinute;
@@ -41,6 +43,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             redisTemplate.expire(key, Duration.ofSeconds(70));
         }
         if (count != null && count > requestsPerMinute) {
+            log.warn("rate limit exceeded ip={} path={} count={} limit={}", clientIp, request.getRequestURI(), count, requestsPerMinute);
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setContentType("application/json");
             response.getWriter().write("{\"error\":\"Rate limit exceeded\"}");
@@ -49,4 +52,3 @@ public class RateLimitFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 }
-

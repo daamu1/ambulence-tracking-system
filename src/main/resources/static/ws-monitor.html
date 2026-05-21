@@ -115,6 +115,10 @@
         appendMessage(`STOMP error: ${frame.headers["message"] || "unknown"}`);
       };
 
+      client.onWebSocketError = (event) => {
+        appendMessage(`WebSocket error: ${JSON.stringify(event)}`);
+      };
+
       client.onWebSocketClose = () => {
         setStatus("Disconnected");
         appendMessage("Socket closed");
@@ -147,4 +151,3 @@
   </script>
 </body>
 </html>
-

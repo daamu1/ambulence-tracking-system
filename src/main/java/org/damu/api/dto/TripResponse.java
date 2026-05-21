@@ -10,6 +10,8 @@ public record TripResponse(
         UUID tripId,
         String patientId,
         String driverId,
+        Double driverLat,
+        Double driverLng,
         TripStatus status,
         Integer etaSeconds,
         double pickupLat,
@@ -24,6 +26,8 @@ public record TripResponse(
                 trip.getId(),
                 trip.getPatientId(),
                 trip.getDriverId(),
+                trip.getDriverLat(),
+                trip.getDriverLng(),
                 trip.getStatus(),
                 trip.getEtaSeconds(),
                 trip.getPickupLat(),
@@ -35,4 +39,3 @@ public record TripResponse(
         );
     }
 }
-
