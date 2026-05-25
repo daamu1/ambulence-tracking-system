@@ -1,7 +1,7 @@
-package org.damu.api.dto;
+package org.damu.trip.dto;
 
-import org.damu.domain.TripStatus;
-import org.damu.model.Trip;
+import org.damu.trip.domain.TripStatus;
+import org.damu.trip.domain.Trip;
 
 import java.time.Instant;
 import java.util.UUID;

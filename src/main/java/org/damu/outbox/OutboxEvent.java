@@ -24,7 +24,7 @@ public class OutboxEvent {
     public UUID getId() { return id; }
     public TripRealtimeEvent getPayload() { return payload; }
     public OutboxStatus getStatus() { return status; }
-    public int getAttempts() { return attempts; }
+
     public Instant getNextAttemptAt() { return nextAttemptAt; }
 
     public void markPublished() {
@@ -38,6 +38,14 @@ public class OutboxEvent {
         this.status = attempts >= 10 ? OutboxStatus.FAILED : OutboxStatus.PENDING;
         long backoffSeconds = Math.min(60, (long) Math.pow(2, Math.min(attempts, 6)));
         this.nextAttemptAt = Instant.now().plusSeconds(backoffSeconds);
+    }
+
+    public String getLastError() {
+        return lastError;
+    }
+
+    public void setLastError(String lastError) {
+        this.lastError = lastError;
     }
 }
 

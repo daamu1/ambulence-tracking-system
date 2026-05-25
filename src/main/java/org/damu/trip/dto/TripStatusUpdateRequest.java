@@ -1,7 +1,7 @@
-package org.damu.api.dto;
+package org.damu.trip.dto;
 
 import jakarta.validation.constraints.NotNull;
-import org.damu.domain.TripStatus;
+import org.damu.trip.domain.TripStatus;
 
 public record TripStatusUpdateRequest(@NotNull TripStatus status) {
 }

@@ -1,4 +1,4 @@
-package org.damu.domain;
+package org.damu.trip.domain;
 
 public enum TripStatus {
     REQUESTED,

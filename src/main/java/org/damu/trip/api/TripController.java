@@ -1,14 +1,14 @@
-package org.damu.api;
+package org.damu.trip.api;
 
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.damu.api.dto.CreateTripRequest;
-import org.damu.api.dto.TripResponse;
-import org.damu.service.TripIdempotencyService;
-import org.damu.service.TripService;
+import org.damu.trip.dto.CreateTripRequest;
+import org.damu.trip.dto.TripResponse;
+import org.damu.trip.service.TripIdempotencyService;
+import org.damu.trip.service.TripService;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;

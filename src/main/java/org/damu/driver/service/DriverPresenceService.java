@@ -1,7 +1,7 @@
-package org.damu.service;
+package org.damu.driver.service;
 
 import lombok.extern.slf4j.Slf4j;
-import org.damu.domain.DriverAvailability;
+import org.damu.driver.domain.DriverAvailability;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;

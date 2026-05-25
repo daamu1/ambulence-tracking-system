@@ -1,13 +1,14 @@
-package org.damu.service;
+package org.damu.trip.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.damu.api.dto.CreateTripRequest;
-import org.damu.domain.TripStatus;
-import org.damu.model.Trip;
+import org.damu.driver.service.GeoLocationService;
+import org.damu.trip.dto.CreateTripRequest;
+import org.damu.trip.domain.TripStatus;
+import org.damu.trip.domain.Trip;
 import org.damu.outbox.TripEventOutboxService;
 import org.damu.realtime.TripRealtimeEvent;
-import org.damu.repository.TripRepository;
+import org.damu.trip.repository.TripRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;

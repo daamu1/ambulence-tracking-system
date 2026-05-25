@@ -1,4 +1,4 @@
-package org.damu.repository;
+package org.damu.trip.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.damu.domain.TripStatus;
+import org.damu.trip.domain.TripStatus;
 
 import java.time.Instant;
 import java.util.UUID;

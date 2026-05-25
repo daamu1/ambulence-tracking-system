@@ -1,8 +1,9 @@
-package org.damu.repository;
+package org.damu.trip.persistence;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.damu.model.Trip;
+import org.damu.trip.domain.Trip;
+import org.damu.trip.repository.TripRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -11,14 +12,16 @@ import java.util.UUID;
 @Repository
 @Slf4j
 @RequiredArgsConstructor
-public class TripRepository {
+public class TripRepositoryAdapter implements TripRepository {
     private final TripJpaRepository tripJpaRepository;
 
+    @Override
     public void save(Trip trip) {
         tripJpaRepository.save(toEntity(trip));
         log.debug("trip persisted tripId={} status={}", trip.getId(), trip.getStatus());
     }
 
+    @Override
     public Optional<Trip> findById(UUID id) {
         return tripJpaRepository.findById(id).map(this::toDomain);
     }

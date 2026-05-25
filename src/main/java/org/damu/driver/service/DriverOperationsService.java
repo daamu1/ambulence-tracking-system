@@ -1,11 +1,12 @@
-package org.damu.service;
+package org.damu.driver.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.damu.domain.DriverAvailability;
-import org.damu.model.Trip;
+import org.damu.driver.domain.DriverAvailability;
 import org.damu.outbox.TripEventOutboxService;
 import org.damu.realtime.TripRealtimeEvent;
+import org.damu.trip.domain.Trip;
+import org.damu.trip.service.TripService;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;

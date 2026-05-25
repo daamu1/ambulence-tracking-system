@@ -1,4 +1,4 @@
-package org.damu.service;
+package org.damu.trip.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -1,16 +1,16 @@
-package org.damu.api;
+package org.damu.driver.api;
 
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.damu.api.dto.DriverAvailabilityRequest;
-import org.damu.api.dto.DriverLocationUpdateRequest;
-import org.damu.api.dto.TripResponse;
-import org.damu.api.dto.TripStatusUpdateRequest;
-import org.damu.service.DriverOperationsService;
-import org.damu.service.TripService;
+import org.damu.driver.dto.DriverAvailabilityRequest;
+import org.damu.driver.dto.DriverLocationUpdateRequest;
+import org.damu.trip.dto.TripResponse;
+import org.damu.trip.dto.TripStatusUpdateRequest;
+import org.damu.driver.service.DriverOperationsService;
+import org.damu.trip.service.TripService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;

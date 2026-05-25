@@ -1,4 +1,4 @@
-package org.damu.domain;
+package org.damu.driver.domain;
 
 public enum DriverAvailability {
     ONLINE,

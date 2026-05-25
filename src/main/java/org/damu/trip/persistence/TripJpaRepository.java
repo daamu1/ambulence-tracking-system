@@ -1,4 +1,4 @@
-package org.damu.repository;
+package org.damu.trip.persistence;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

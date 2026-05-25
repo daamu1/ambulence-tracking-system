@@ -1,7 +1,9 @@
-package org.damu.service;
+package org.damu.trip.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.damu.driver.service.DriverPresenceService;
+import org.damu.driver.service.GeoLocationService;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;

@@ -1,10 +1,12 @@
-package org.damu.model;
+package org.damu.trip.domain;
 
-import org.damu.domain.TripStatus;
+import lombok.Getter;
+import org.damu.trip.domain.TripStatus;
 
 import java.time.Instant;
 import java.util.UUID;
 
+@Getter
 public class Trip {
     private final UUID id;
     private final String patientId;
@@ -38,58 +40,6 @@ public class Trip {
         this.driverLng = driverLng;
         this.etaSeconds = etaSeconds;
         this.updatedAt = updatedAt;
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public String getPatientId() {
-        return patientId;
-    }
-
-    public double getPickupLat() {
-        return pickupLat;
-    }
-
-    public double getPickupLng() {
-        return pickupLng;
-    }
-
-    public double getHospitalLat() {
-        return hospitalLat;
-    }
-
-    public double getHospitalLng() {
-        return hospitalLng;
-    }
-
-    public TripStatus getStatus() {
-        return status;
-    }
-
-    public String getDriverId() {
-        return driverId;
-    }
-
-    public Integer getEtaSeconds() {
-        return etaSeconds;
-    }
-
-    public Double getDriverLat() {
-        return driverLat;
-    }
-
-    public Double getDriverLng() {
-        return driverLng;
-    }
-
-    public Instant getRequestedAt() {
-        return requestedAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
     }
 
     public void assignDriver(String driverId) {
