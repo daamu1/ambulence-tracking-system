@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Ambulance Dashboard</title>
+    <style>
+        :root {
+            font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        }
+
+        body {
+            margin: 20px;
+            color: #111827;
+            background: #f8fafc;
+        }
+
+        h1 {
+            margin: 0 0 14px 0;
+            font-size: 22px;
+        }
+
+        .meta {
+            margin: 0 0 14px 0;
+            font-size: 13px;
+            color: #4b5563;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 12px;
+        }
+
+        .panel {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .panel h2 {
+            margin: 0;
+            padding: 10px 12px;
+            font-size: 14px;
+            background: #f3f4f6;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        th, td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #f3f4f6;
+            font-size: 13px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            font-weight: 600;
+            color: #374151;
+            background: #fafafa;
+        }
+
+        td {
+            color: #111827;
+            word-break: break-word;
+        }
+
+        .trip-id {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+        }
+
+        #events {
+            height: 540px;
+            overflow: auto;
+            padding: 10px;
+            font-size: 12px;
+            line-height: 1.35;
+            background: #0b1220;
+            color: #d1d5db;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        @media (max-width: 980px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            #events {
+                height: 260px;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.1.1/bundles/stomp.umd.min.js"></script>
+</head>
+<body>
+<h1>Ambulance Realtime Dashboard</h1>
+<div class="meta" id="connectionStatus">Connecting...</div>
+
+<div class="layout">
+    <section class="panel">
+        <h2>Trips</h2>
+        <table>
+            <thead>
+            <tr>
+                <th style="width: 17%;">Trip</th>
+                <th style="width: 11%;">Status</th>
+                <th style="width: 10%;">Driver</th>
+                <th style="width: 10%;">ETA (s)</th>
+                <th style="width: 16%;">Driver Location</th>
+                <th style="width: 18%;">Pickup</th>
+                <th style="width: 18%;">Updated</th>
+            </tr>
+            </thead>
+            <tbody id="tripTableBody">
+            <tr th:each="trip : ${trips}" th:attr="data-trip-id=${trip.tripId()}">
+                <td class="trip-id" th:text="${trip.tripId()}"></td>
+                <td data-field="status" th:text="${trip.status()}"></td>
+                <td data-field="driverId" th:text="${trip.driverId()} ?: '-'"></td>
+                <td data-field="etaSeconds" th:text="${trip.etaSeconds()} ?: '-'"></td>
+                <td data-field="driverLocation">
+                    <span th:if="${trip.driverLat()} != null"
+                          th:text="${#numbers.formatDecimal(trip.driverLat(),1,5) + ', ' + #numbers.formatDecimal(trip.driverLng(),1,5)}"></span>
+                    <span th:unless="${trip.driverLat()} != null">-</span>
+                </td>
+                <td th:text="${#numbers.formatDecimal(trip.pickupLat(),1,5) + ', ' + #numbers.formatDecimal(trip.pickupLng(),1,5)}"></td>
+                <td data-field="updatedAt" th:text="${trip.updatedAt()}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel">
+        <h2>Event Stream</h2>
+        <div id="events"></div>
+    </section>
+</div>
+
+<script>
+    const statusEl = document.getElementById("connectionStatus");
+    const eventsEl = document.getElementById("events");
+    const bodyEl = document.getElementById("tripTableBody");
+    const rows = new Map();
+
+    for (const row of bodyEl.querySelectorAll("tr[data-trip-id]")) {
+        rows.set(row.dataset.tripId, row);
+    }
+
+    function appendEvent(message) {
+        const line = `[${new Date().toISOString()}] ${message}\n`;
+        eventsEl.textContent += line;
+        eventsEl.scrollTop = eventsEl.scrollHeight;
+    }
+
+    function formatLocation(lat, lng) {
+        if (lat == null || lng == null) return "-";
+        return `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
+    }
+
+    function upsertTripRow(tripId) {
+        let row = rows.get(tripId);
+        if (row) return row;
+
+        row = document.createElement("tr");
+        row.dataset.tripId = tripId;
+        row.innerHTML = `
+        <td class="trip-id"></td>
+        <td data-field="status">-</td>
+        <td data-field="driverId">-</td>
+        <td data-field="etaSeconds">-</td>
+        <td data-field="driverLocation">-</td>
+        <td>-</td>
+        <td data-field="updatedAt">-</td>
+      `;
+        row.querySelector(".trip-id").textContent = tripId;
+        bodyEl.prepend(row);
+        rows.set(tripId, row);
+        return row;
+    }
+
+    function applyEvent(event) {
+        const tripId = event.tripId;
+        if (!tripId) return;
+        const row = upsertTripRow(tripId);
+        const payload = event.payload || {};
+
+        if (payload.status) row.querySelector('[data-field="status"]').textContent = payload.status;
+        if (payload.driverId) row.querySelector('[data-field="driverId"]').textContent = payload.driverId;
+        if (payload.etaSeconds !== undefined) row.querySelector('[data-field="etaSeconds"]').textContent = payload.etaSeconds;
+        if (payload.lat !== undefined && payload.lng !== undefined) {
+            row.querySelector('[data-field="driverLocation"]').textContent = formatLocation(payload.lat, payload.lng);
+        }
+        row.querySelector('[data-field="updatedAt"]').textContent = event.occurredAt || new Date().toISOString();
+
+        appendEvent(`${event.type} trip=${tripId}`);
+    }
+
+    const wsProtocol = window.location.protocol === "https:" ? "wss" : "ws";
+    const brokerURL = `${wsProtocol}://${window.location.host}/ws`;
+
+    const client = new StompJs.Client({brokerURL, reconnectDelay: 4000});
+
+    client.onConnect = () => {
+        statusEl.textContent = `Connected: ${brokerURL}`;
+        appendEvent("connected");
+
+        client.subscribe("/topic/trips", frame => {
+            try {
+                applyEvent(JSON.parse(frame.body));
+            } catch (_) {
+            }
+        });
+
+        for (const tripId of rows.keys()) {
+            client.subscribe(`/topic/trips/${tripId}`, frame => {
+                try {
+                    applyEvent(JSON.parse(frame.body));
+                } catch (_) {
+                }
+            });
+        }
+    };
+
+    client.onWebSocketClose = () => {
+        statusEl.textContent = "Disconnected";
+        appendEvent("socket closed");
+    };
+    client.onStompError = frame => appendEvent(`stomp error: ${frame.headers["message"] || "unknown"}`);
+    client.onWebSocketError = () => appendEvent("websocket error");
+    client.activate();
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ import org.damu.trip.domain.Trip;
 import org.damu.trip.repository.TripRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -24,6 +25,15 @@ public class TripRepositoryAdapter implements TripRepository {
     @Override
     public Optional<Trip> findById(UUID id) {
         return tripJpaRepository.findById(id).map(this::toDomain);
+    }
+
+    @Override
+    public List<Trip> findRecent(int limit) {
+        return tripJpaRepository.findTop100ByOrderByUpdatedAtDesc()
+                .stream()
+                .limit(Math.max(limit, 0))
+                .map(this::toDomain)
+                .toList();
     }
 
     private TripEntity toEntity(Trip trip) {

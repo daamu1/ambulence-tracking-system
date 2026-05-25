@@ -12,6 +12,7 @@ public class TripRealtimePublisher {
     private final SimpMessagingTemplate messagingTemplate;
 
     public void publish(TripRealtimeEvent event) {
+        messagingTemplate.convertAndSend("/topic/trips", event);
         messagingTemplate.convertAndSend("/topic/trips/" + event.tripId(), event);
         log.debug("websocket event published tripId={} type={}", event.tripId(), event.type());
     }
