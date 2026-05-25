@@ -26,11 +26,13 @@ public class DriverOperationsService {
     public void updateAvailability(String driverId, DriverAvailability availability) {
         log.debug("updateAvailability driverId={} availability={}", driverId, availability);
         driverPresenceService.updateAvailability(driverId, availability);
+        tripEventOutboxService.enqueue(new TripRealtimeEvent(null, "driver.availability", Instant.now(), Map.of("driverId", driverId, "availability", availability)));
     }
 
     public void updateLocation(String driverId, double lat, double lng) {
         log.debug("updateLocation driverId={} lat={} lng={}", driverId, lat, lng);
         geoLocationService.updateDriverLocation(driverId, lat, lng);
+        tripEventOutboxService.enqueue(new TripRealtimeEvent(null, "driver.location", Instant.now(), Map.of("driverId", driverId, "lat", lat, "lng", lng)));
     }
 
     public void updateTripLocation(UUID tripId, String driverId, double lat, double lng) {
@@ -40,6 +42,7 @@ public class DriverOperationsService {
         int etaSeconds = etaService.estimateSeconds(lat, lng, trip.getPickupLat(), trip.getPickupLng());
         tripService.updateEta(tripId, etaSeconds);
         log.debug("updateTripLocation tripId={} driverId={} etaSeconds={}", tripId, driverId, etaSeconds);
-        tripEventOutboxService.enqueue(new TripRealtimeEvent(tripId, "trip.location", Instant.now(), Map.of("driverId", driverId, "lat", lat, "lng", lng, "etaSeconds", etaSeconds)));
+        TripRealtimeEvent event = new TripRealtimeEvent(tripId, "trip.location", Instant.now(), Map.of("driverId", driverId, "lat", lat, "lng", lng, "etaSeconds", etaSeconds));
+        tripEventOutboxService.enqueue(event);
     }
 }

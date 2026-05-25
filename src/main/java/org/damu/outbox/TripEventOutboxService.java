@@ -15,7 +15,7 @@ public class TripEventOutboxService {
     private final TripRealtimePublisher tripRealtimePublisher;
     private final boolean directPublishEnabled;
 
-    public TripEventOutboxService(InMemoryOutboxRepository outboxRepository, TripRealtimePublisher tripRealtimePublisher, @Value("${app.realtime.direct-publish-enabled:true}") boolean directPublishEnabled) {
+    public TripEventOutboxService(InMemoryOutboxRepository outboxRepository, TripRealtimePublisher tripRealtimePublisher, @Value("${app.realtime.direct-publish-enabled:false}") boolean directPublishEnabled) {
         this.outboxRepository = outboxRepository;
         this.tripRealtimePublisher = tripRealtimePublisher;
         this.directPublishEnabled = directPublishEnabled;

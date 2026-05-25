@@ -197,7 +197,7 @@
         if (payload.lat !== undefined && payload.lng !== undefined) {
             row.querySelector('[data-field="driverLocation"]').textContent = formatLocation(payload.lat, payload.lng);
         }
-        row.querySelector('[data-field="updatedAt"]').textContent = event.occurredAt || new Date().toISOString();
+        row.querySelector('[data-field="updatedAt"]').textContent = event.timestamp || new Date().toISOString();
 
         appendEvent(`${event.type} trip=${tripId}`);
     }

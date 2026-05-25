@@ -51,10 +51,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.1.1/bundles/stomp.umd.min.js"></script>
 </head>
 <body>
-  <h1>WebSocket Trip Monitor</h1>
+  <h1>WebSocket Event Monitor</h1>
 
   <div class="row">
-    <label for="tripId"></label><input id="tripId" type="text" placeholder="Enter trip UUID" />
+    <label for="tripId"></label><input id="tripId" type="text" placeholder="Optional trip UUID" />
     <button id="connectBtn">Connect</button>
     <button id="disconnectBtn" disabled>Disconnect</button>
     <button id="clearBtn">Clear</button>
@@ -86,10 +86,6 @@
 
     function connect() {
       const tripId = tripIdInput.value.trim();
-      if (!tripId) {
-        alert("Please enter a trip UUID");
-        return;
-      }
 
       const wsProtocol = window.location.protocol === "https:" ? "wss" : "ws";
       const brokerURL = `${wsProtocol}://${window.location.host}/ws`;
@@ -102,11 +98,18 @@
       client.onConnect = () => {
         setStatus(`Connected to ${brokerURL}`);
         appendMessage("Connected");
-        const topic = `/topic/trips/${tripId}`;
-        subscription = client.subscribe(topic, (msg) => {
-          appendMessage(`Topic: ${topic}\n${msg.body}`);
+        const allTopic = "/topic/events";
+        client.subscribe(allTopic, (msg) => {
+          appendMessage(`Topic: ${allTopic}\n${msg.body}`);
         });
-        appendMessage(`Subscribed to ${topic}`);
+        appendMessage(`Subscribed to ${allTopic}`);
+        if (tripId) {
+          const tripTopic = `/topic/trips/${tripId}`;
+          subscription = client.subscribe(tripTopic, (msg) => {
+            appendMessage(`Topic: ${tripTopic}\n${msg.body}`);
+          });
+          appendMessage(`Subscribed to ${tripTopic}`);
+        }
         connectBtn.disabled = true;
         disconnectBtn.disabled = false;
       };
